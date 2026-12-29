@@ -1,0 +1,27 @@
+diff --git a/boot.py b/boot.py
+index 0c402ef..589fb06 100644
+--- a/boot.py
++++ b/boot.py
+@@ -170,13 +170,13 @@ $params='-X utf8 -B "'+(Join-Path $base 'boot.py')+'" start'
+ $shell=New-Object -ComObject WScript.Shell
+ foreach($n in 0..30){
+     $suffix=if($n){" - $n"}else{""}
+-    $file=Join-Path $desk ("GPU考试小模型（千问4B）"+$suffix+".lnk")
++    $file=Join-Path $desk ("GPU考试小模型（千问4B-PT）"+$suffix+".lnk")
+     $link=$shell.CreateShortcut($file)
+     if((Test-Path -LiteralPath $file) -and ($link.TargetPath -ne $exe -or $link.Arguments -ne $params)){continue}
+     $link.TargetPath=$exe
+     $link.Arguments=$params
+     $link.WorkingDirectory=$base
+-    $link.Description='GPU 架构与编程 · 千问 4B 本机离线版'
++    $link.Description='GPU 架构与编程 · 千问 4B · PT 增强版（纯 CPU 离线）'
+     $link.IconLocation=(Join-Path $base 'support\GPU.ico')+',0'
+     $link.Save()
+     $test=$shell.CreateShortcut($file)
+@@ -223,5 +223,5 @@ if __name__=="__main__":
+         if sys.stderr is not None:
+             print(f"\n操作未完成\n{exc}",file=sys.stderr)
+         else:
+-            ctypes.windll.user32.MessageBoxW(0,str(exc)[:800],"GPU 助手 · 千问 4B",16)
++            ctypes.windll.user32.MessageBoxW(0,str(exc)[:800],"GPU 助手 · 千问 4B PT",16)
+         sys.exit(1)

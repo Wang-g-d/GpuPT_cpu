@@ -1,0 +1,49 @@
+diff --git a/gpupt/backend.py b/inkling-system/src/gpupt_core/backend.py
+index bcd8437..bcc3d17 100644
+--- a/gpupt/backend.py
++++ b/inkling-system/src/gpupt_core/backend.py
+@@ -24,10 +24,11 @@ def system_for(q, mode):
+ 
+ 
+ class GGUF:
+-    def __init__(self, api, budget, ctx):
++    def __init__(self, api, budget, ctx, think=True):
+         self.api = api
+         self.budget = budget
+         self.ctx = ctx
++        self.think = think  # False: 直接预闭 </think> 的快速受限读出（GPU9-PT 新增）
+         self.slots = api("props")["total_slots"]
+ 
+         def special(s):
+@@ -96,15 +97,22 @@ class GGUF:
+ 
+     def bounded(self, slot, t, cap):
+         binary = bool(t["letter"])
+-        pr = self.enc(prompt(t["system"], t["q"], True))
+-        x = self.generate(pr, cap - 12, slot, ["</think>"])
+-        seq = x["tokens"]
+-        forced = x["stop_type"] != "word" and self.close not in seq
+-        if self.close in seq:
+-            seq = seq[: seq.index(self.close)]
+-        if self.end in seq:
+-            seq = seq[: seq.index(self.end)]
+-        suffix = self.enc("</think>\n\n" + ("VERDICT:" if binary else "ANSWER:"))
++        if self.think:
++            pr = self.enc(prompt(t["system"], t["q"], True))
++            x = self.generate(pr, cap - 12, slot, ["</think>"])
++            seq = x["tokens"]
++            forced = x["stop_type"] != "word" and self.close not in seq
++            if self.close in seq:
++                seq = seq[: seq.index(self.close)]
++            if self.end in seq:
++                seq = seq[: seq.index(self.end)]
++            suffix = self.enc("</think>\n\n" + ("VERDICT:" if binary else "ANSWER:"))
++        else:
++            # 快速模式：不做受限思考，直接以预关闭的 </think> 提示读出下一 token 分布。
++            pr = self.enc(prompt(t["system"], t["q"], False))
++            seq = []
++            forced = False
++            suffix = self.enc("VERDICT:" if binary else "ANSWER:")
+         labels = ["YES", "NO"] if binary else list(t["labels"])
+         if len(pr) + len(seq) + len(suffix) + 1 > self.ctx:
+             raise ValueError("Candidate score context overflow")

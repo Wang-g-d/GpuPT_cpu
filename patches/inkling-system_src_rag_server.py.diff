@@ -1,0 +1,55 @@
+diff --git a/inkling-system/src/rag_server.py b/inkling-system/src/rag_server.py
+index a1b5a28..32744cd 100644
+--- a/inkling-system/src/rag_server.py
++++ b/inkling-system/src/rag_server.py
+@@ -306,6 +306,26 @@ def patch_engine_8k_gpu(exe_path: Path, vk_device, backend: str = "", vram_mib:
+         conf = conf or providers.current()
+         spec = choice_output.question(q, d.get("spec"))
+ 
++        def gpupt_finalize(final_text):
++            """GPU9-PT：GpuPT 受限读出 + 双向复核（仅选择题，失败时保持原答复）。"""
++            if not spec or os.environ.get("GPU9_PT_REVIEW", "1") == "0":
++                return final_text
++            try:
++                body, letters = choice_output.split_answer(final_text)
++                if not letters or letters == "待核对":
++                    return final_text
++                import gpupt_bridge
++                out = gpupt_bridge.review_choice(q, letters, spec)
++                if not out:
++                    return final_text
++                new, note = out.get("final") or letters, out.get("note") or ""
++                if new == letters and not note:
++                    return final_text
++                return "\n".join(x for x in (body, note, "最终答案 " + new) if x)
++            except Exception as exc:
++                print(f"[GpuPT 复核跳过] {exc}", file=sys.stderr, flush=True)
++                return final_text
++
+         if not engine.lock.acquire(False):
+             raise RuntimeError("上一题还在生成中，请稍候。")
+         try:
+@@ -739,12 +759,12 @@ def patch_engine_8k_gpu(exe_path: Path, vk_device, backend: str = "", vram_mib:
+                                     pass
+                     mc_norm = _format_multi_from_verdicts(verdicts, reasons, spec)
+                     if mc_norm:
+-                        return mc_norm
++                        return gpupt_finalize(mc_norm)
+             result, error = choice_output.normalize(reply, spec)
+             if not image_data and verified and (error or not result.endswith("最终答案 " + verified)):
+                 return "矩阵验算已校正模型选项。\n" + proof + "\n最终答案 " + verified
+             if not error:
+-                return result
++                return gpupt_finalize(result)
+             if use_omlx and spec:
+                 try:
+                     rep_schema = {
+@@ -769,7 +789,7 @@ def patch_engine_8k_gpu(exe_path: Path, vk_device, backend: str = "", vram_mib:
+             else:
+                 checked = inkling_local.repair(result,spec) if active_sz in ('INK','9B') else engine.repair_choice(result, spec, txt, data)
+                 if checked:
+-                    return checked
++                    return gpupt_finalize(checked)
+             return (result + "\n（" + error + "，请核对题干和选项。）\n最终答案 待核对").strip()
+         finally:
+             engine.lock.release()

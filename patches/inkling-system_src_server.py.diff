@@ -1,0 +1,17 @@
+diff --git a/inkling-system/src/server.py b/inkling-system/src/server.py
+index 667668f..71a8e6b 100644
+--- a/inkling-system/src/server.py
++++ b/inkling-system/src/server.py
+@@ -109,6 +109,12 @@ class Handler(BaseHTTPRequestHandler):
+       from photo_checks import check
+       result=check(q,shared_ctx)
+       if result:return self.send(dict(direct=result))
++      try:
++       import gpupt_bridge
++       result=gpupt_bridge.rule_answer(q,shared_ctx)
++       if result:return self.send(dict(direct=result))
++      except Exception as exc:
++       if sys.stderr is not None:print('[GpuPT 规则跳过]',exc,file=sys.stderr,flush=True)
+      # Choose per submission. In exam offline mode, never perform online probes.
+      selection=providers.offline_settings()
+      style=d.get('detail','auto' if 'brief' not in d else ('brief' if d['brief'] is True else 'normal'))

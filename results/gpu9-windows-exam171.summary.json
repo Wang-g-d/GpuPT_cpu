@@ -1,0 +1,26 @@
+{
+ "model": "GPU9-Windows (Qwen3.5-4B-Q4_K_M, llama.cpp Vulkan build, RTX 3060 Laptop, GPU path with -fitt 3750 partial offload)",
+ "dataset": "exam171 (171 questions)",
+ "n": 171,
+ "hits": 150,
+ "accuracy_pct": 87.72,
+ "single": {
+  "hits": 123,
+  "n": 135
+ },
+ "multi": {
+  "hits": 27,
+  "n": 36
+ },
+ "rule_direct": 47,
+ "rule_direct_hits": 44,
+ "model_n": 124,
+ "model_hits": 106,
+ "model_mean_seconds": 25.9,
+ "model_median_seconds": 16.8,
+ "model_p90_seconds": 59.5,
+ "model_max_seconds": 113.2,
+ "all_mean_seconds": 18.8,
+ "all_total_minutes": 53.5,
+ "empty_answer": 2
+}

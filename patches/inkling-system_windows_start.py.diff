@@ -1,0 +1,15 @@
+diff --git a/inkling-system/windows_start.py b/inkling-system/windows_start.py
+index e04d1e1..9d18403 100644
+--- a/inkling-system/windows_start.py
++++ b/inkling-system/windows_start.py
+@@ -20,7 +20,9 @@ os.chdir(ROOT)
+ os.environ.update(
+     GPU_KB_OFFLINE_ONLY="1", TRANSFORMERS_OFFLINE="1", HF_HUB_OFFLINE="1",
+     GPU_KB_USE_CALC_TOOL="0", GPU_KB_MULTI_4TF="0", GPU_KB_CTX="8192", GPU_KB_PROC_MODE="auto", GPU_KB_MULTI_AUDIT="1", GPU_WINDOWS_PRELOAD="1",
+-    GPU_KB_USE_GPU="0" if "--cpu" in sys.argv else "auto",
++    GPU_KB_USE_GPU="0",  # GPU9-PT：本版本固定纯 CPU 推理，不探测显卡
++    GPU9_PT_REVIEW=os.environ.get("GPU9_PT_REVIEW", "1"),
++    GPU9_PT_PROFILE=os.environ.get("GPU9_PT_PROFILE", "cpu"),
+     LLAMA_ARG_CACHE_RAM="512", OPENBLAS_NUM_THREADS="2",
+ )
+ os.environ.pop("LLAMA_SERVER_PATH", None)
