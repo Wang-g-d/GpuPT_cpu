@@ -6,10 +6,10 @@
 
 会覆盖目标包中的同名文件：
   boot.py, inkling-system/windows_start.py,
-  inkling-system/src/{rag_server.py, server.py, gpupt_bridge.py},
-  inkling-system/src/gpupt_core/**, tools/**
-其中既有的 4 个文件（boot.py 等）会被更新到 support/files.json 的 SHA-256 清单里；
-新增文件（gpupt_bridge.py、gpupt_core/**、tools/**）不在清单中，不需要哈希。
+  inkling-system/src/{rag_server.py, server.py, gpupt_bridge.py, note_cards.py},
+  inkling-system/src/gpupt_core/**, inkling-system/data/official_cards.jsonl, tools/**
+其中既有的 4 个文件（boot.py 等）以及 note_cards.py、official_cards.jsonl 会被更新到 support/files.json 的 SHA-256 清单里；
+其余新增文件（gpupt_bridge.py、gpupt_core/**、tools/**）不在清单中，不需要哈希。
 """
 import argparse
 import hashlib

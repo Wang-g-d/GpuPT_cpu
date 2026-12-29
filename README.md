@@ -12,6 +12,7 @@
 | `overlay/inkling-system/src/gpupt_bridge.py` | **适配层**：规则直出 `rule_answer()`、受限读出 + 双向复核 `review_choice()` |
 | `overlay/inkling-system/src/gpupt_core/` | GpuPT v0.5.2 的 28 个模块（protocol / decisions / backend / recheck / retry / evidence / rules + 规则计算器 / benchmark / audit 等），`backend.py` 增加了 `think=False` 快速读出模式 |
 | `overlay/inkling-system/src/{server.py,rag_server.py}`、`windows_start.py`、`boot.py` | 挂接点与纯 CPU 配置（diff 见 `patches/`） |
+| `overlay/inkling-system/src/note_cards.py`、`overlay/inkling-system/data/official_cards.jsonl` | **官方文档补充知识卡层**：24 张 NVIDIA CUDA 官方文档事实卡（英文事实 + 中文概括，V0–V6 实验 V5/V6 同款 `official.jsonl`），词项 IDF + 标识符锚点匹配，与 `course_notes` 去重后最多注入 1 张 |
 | `overlay/tools/` | HTTP 评测器 `bench_gpu9_http.py`、GpuPT 评测数据集（exam171 / holdout50 / dev412 / tune48）、`results/` 审计数据、`notes/` 课件检索资料 |
 | `patches/` | 相对 GPU9-Windows 的 4 个文件 unified diff + `gpupt_core/backend.py` 相对 GpuPT v0.5.2 的 diff |
 | `scripts/apply_to_package.py` | 一键把 `overlay/` 装进 GPU9-Windows 基础包并同步 `support/files.json` 哈希 |
@@ -34,6 +35,11 @@
    - `gpupt_core/benchmark.py`、`audit.py`、`router.py` 等与 `tools/results/` 可离线复算 GpuPT 历史匿名观测。
    - 数据集：exam171（171 题）、holdout50（留出集）、dev412、tune48。
    - ⚠ exam171 的 2023 题可能与 GPU9 内置真题库/讲评重叠（RAG 可检索到答案），泛化评测优先用 holdout50 或屏蔽真题库。
+4. **官方文档补充知识卡（`note_cards.py` + `data/official_cards.jsonl`）**
+   - 24 张卡取自 NVIDIA CUDA 官方文档（CUDA C Best Practices、Runtime API 同步行为、Binary Utilities、Programming Guide），内容是通用事实，不含题目/选项/答案键。
+   - 匹配算法复刻 `GpuPT-V0-V6/experiment/retrieval.py` 的 `_best`：题干词项 IDF 加权，`cuda*` 标识符、带 `.`/`_` 的符号与工具名作为锚点；选项词只加分不单独触发。
+   - 挂在检索阶段 `rag_server.context_with_rag`：未命中规则且 `course_notes` 未覆盖同主题时，以“【官方文档补充·章节】……”前缀注入 RAG 上下文（最多 1 张，总长截断 5600 字符），同时注册为 `gpu-doc-*` 检索记录；不改变生成/复核流程，不出现在 `/api/tasks` 的规则直出里。异常或 `gpupt_core` 缺失时静默跳过。
+   - V0–V6 实验（A800，GPU9 原生链路）中该层加 `confusions.jsonl` 使 clean 模式 147→151/171，native 162→161（基本持平）；接入 GpuPT_cpu 后的收益以 `tools/bench_gpu9_http.py` 实测为准。
 
 ## 实测结果（本机 RTX 3060 Laptop + Ryzen 7 5800H，2026-12-29）
 

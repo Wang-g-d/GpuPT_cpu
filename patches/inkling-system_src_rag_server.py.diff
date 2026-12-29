@@ -1,8 +1,14 @@
-diff --git a/inkling-system/src/rag_server.py b/inkling-system/src/rag_server.py
-index a1b5a28..32744cd 100644
 --- a/inkling-system/src/rag_server.py
 +++ b/inkling-system/src/rag_server.py
-@@ -306,6 +306,26 @@ def patch_engine_8k_gpu(exe_path: Path, vk_device, backend: str = "", vram_mib:
+@@ -33,6 +33,7 @@
+ import cuda_cards
+ import course_checks
+ import course_notes
++import note_cards
+ import exercise_templates
+ import engine
+ import inkling_local
+@@ -306,6 +307,26 @@
          conf = conf or providers.current()
          spec = choice_output.question(q, d.get("spec"))
  
@@ -29,7 +35,7 @@ index a1b5a28..32744cd 100644
          if not engine.lock.acquire(False):
              raise RuntimeError("上一题还在生成中，请稍候。")
          try:
-@@ -739,12 +759,12 @@ def patch_engine_8k_gpu(exe_path: Path, vk_device, backend: str = "", vram_mib:
+@@ -739,12 +760,12 @@
                                      pass
                      mc_norm = _format_multi_from_verdicts(verdicts, reasons, spec)
                      if mc_norm:
@@ -44,7 +50,7 @@ index a1b5a28..32744cd 100644
              if use_omlx and spec:
                  try:
                      rep_schema = {
-@@ -769,7 +789,7 @@ def patch_engine_8k_gpu(exe_path: Path, vk_device, backend: str = "", vram_mib:
+@@ -769,7 +790,7 @@
              else:
                  checked = inkling_local.repair(result,spec) if active_sz in ('INK','9B') else engine.repair_choice(result, spec, txt, data)
                  if checked:
@@ -53,3 +59,41 @@ index a1b5a28..32744cd 100644
              return (result + "\n（" + error + "，请核对题干和选项。）\n最终答案 待核对").strip()
          finally:
              engine.lock.release()
+@@ -802,6 +823,15 @@
+             card = exercise_templates.match(stem)
+             ids = ([card["id"]] if card else []) + [f"gpu-note-{i}" for i in course_notes.matching(stem)]
+             notes = [k for k in ids if k in search.records]
++            try:
++                _titles = [course_notes.CARDS[i][1] for i in course_notes.matching(stem)]
++                _doc = note_cards.match(parsed, stem, _titles)
++                if _doc:
++                    _doc_id = note_cards.RECORD_PREFIX + _doc.uid
++                    if _doc_id in search.records:
++                        notes.append(_doc_id)
++            except Exception:
++                pass
+             if notes:
+                 return notes + list(hits)
+         return hits
+@@ -841,6 +871,7 @@
+         for i in range(len(course_notes.CARDS)):
+             note = course_notes.record(i)
+             search.records[note["id"]] = note
++        note_cards.register_records(search.records)
+         exercise_templates.records.cache_clear()
+         search.records.update(exercise_templates.records())
+         proc_idx = procedure_rag.get_index(ROOT, embed_fn=rag._embed_query if loaded else None)
+@@ -911,6 +942,13 @@
+                     res["context"] = note + "\n" + res["context"][:4800-len(note)-1]
+                 else:
+                     res["context"] = note + "\n" + res["context"]
++            try:
++                _titles = [course_notes.CARDS[i][1] for i in course_notes.matching(stem)]
++                doc = note_cards.lookup(parsed, stem, _titles)
++                if doc:
++                    res["context"] = (doc + "\n" + res["context"])[:5600]
++            except Exception:
++                pass
+         return res
+ 
+     def base_context(q, c, brief, max_refs, shared):

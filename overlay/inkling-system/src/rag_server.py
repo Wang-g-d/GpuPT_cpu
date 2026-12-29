@@ -33,6 +33,7 @@ import cann_reason
 import cuda_cards
 import course_checks
 import course_notes
+import note_cards
 import exercise_templates
 import engine
 import inkling_local
@@ -822,6 +823,15 @@ def patch_search_rag():
             card = exercise_templates.match(stem)
             ids = ([card["id"]] if card else []) + [f"gpu-note-{i}" for i in course_notes.matching(stem)]
             notes = [k for k in ids if k in search.records]
+            try:
+                _titles = [course_notes.CARDS[i][1] for i in course_notes.matching(stem)]
+                _doc = note_cards.match(parsed, stem, _titles)
+                if _doc:
+                    _doc_id = note_cards.RECORD_PREFIX + _doc.uid
+                    if _doc_id in search.records:
+                        notes.append(_doc_id)
+            except Exception:
+                pass
             if notes:
                 return notes + list(hits)
         return hits
@@ -861,6 +871,7 @@ def patch_search_rag():
         for i in range(len(course_notes.CARDS)):
             note = course_notes.record(i)
             search.records[note["id"]] = note
+        note_cards.register_records(search.records)
         exercise_templates.records.cache_clear()
         search.records.update(exercise_templates.records())
         proc_idx = procedure_rag.get_index(ROOT, embed_fn=rag._embed_query if loaded else None)
@@ -931,6 +942,13 @@ def patch_search_rag():
                     res["context"] = note + "\n" + res["context"][:4800-len(note)-1]
                 else:
                     res["context"] = note + "\n" + res["context"]
+            try:
+                _titles = [course_notes.CARDS[i][1] for i in course_notes.matching(stem)]
+                doc = note_cards.lookup(parsed, stem, _titles)
+                if doc:
+                    res["context"] = (doc + "\n" + res["context"])[:5600]
+            except Exception:
+                pass
         return res
 
     def base_context(q, c, brief, max_refs, shared):

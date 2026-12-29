@@ -1,4 +1,4 @@
-# GPU9-PT（GPU9 的 GpuPT 增强版）说明
+# GpuPT_cpu（项目曾用名 GPU9-PT）说明
 
 本目录是 `GPU9-Windows` 的独立新版本，**前端页面（inkling-system/app）完全保持原样**，后端做了三块 GpuPT v0.5.2（https://github.com/Wang-g-d/GpuPT）能力迁入，并固定为**纯 CPU 推理**（Qwen3.5-4B-Q4_K_M + mmproj，与 GPU9-Windows 相同模型文件）。
 
@@ -10,6 +10,7 @@
 | 规则层 | `photo_checks` + `course_checks`（课程验算） | 新增 **GpuPT 规则求解器**（选项轮换一致性校验），在 `photo_checks` 未命中时优先于课程验算执行 |
 | 选择题复核 | 生成后 `choice_output` 规范化 + 多选 Pass-2 专检 | 追加 **GpuPT 受限读出 + 双向复核**（`gpupt_bridge.review_choice`） |
 | 评测能力 | 无 | 迁入 `tools/`：benchmark HTTP 评测器、GpuPT `benchmark/audit` 模块与 exam171/holdout50/dev412/tune48 数据集、`results/` 审计数据 |
+| 检索补充知识卡 | 18 条课程卡（`course_notes`） | 追加 24 张 NVIDIA CUDA 官方文档补充卡（`note_cards.py` + `data/official_cards.jsonl`）：题干词项 IDF + 标识符锚点匹配，最多注入 1 张，主题与 `course_notes` 重复且已命中时跳过 |
 | 默认端口 | 17651 | 17652（17651 被占用时自动顺延） |
 
 ## 迁入的模块
@@ -22,6 +23,7 @@
 - 挂接点：
   - `inkling-system/src/server.py` `/api/tasks`：`photo_checks.check` 未命中后调用 `gpupt_bridge.rule_answer`。
   - `inkling-system/src/rag_server.py` `generate_rag_8k`：选择题最终答复经 `gpupt_finalize()`（异常/不适用时原样返回，不影响原流程）。
+- 官方文档补充知识卡（V0–V6 实验 V5/V6 同款 `official.jsonl`）：`inkling-system/data/official_cards.jsonl`（24 张，英文事实 + 中文概括，来源 NVIDIA CUDA 官方文档，不含题目或答案键）；`note_cards.py` 复刻 V0-V6 `experiment/retrieval.py` 的 `_best` 匹配；`rag_server.py` 在 `context_with_rag` 把命中的卡片以“【官方文档补充·章节】”前缀注入检索上下文，并在 `init_with_rag`/`find_with_rag` 注册为 `gpu-doc-*` 检索记录。块大小/占用率/bank 冲突/锁页与异步拷贝等与 `course_notes` 主题重复的卡在课程卡已命中时跳过；`gpupt_core` 不可用或异常时静默跳过。
 - `tools/`：评测工具与数据集（详见 `tools/README.md`）。
 
 ## 环境变量
@@ -34,11 +36,11 @@
 
 ## 日常使用
 
-与 GPU9-Windows 相同：`02-离线启动.cmd` 启动、`06-退出服务.cmd` 关闭、`04-离线自检.cmd` 自检；`03-创建桌面快捷方式.cmd` 会创建“GPU考试小模型（千问4B-PT）”快捷方式（与旧版并存）。
+与 GPU9-Windows 相同：`02-离线启动.cmd` 启动、`06-退出服务.cmd` 关闭、`04-离线自检.cmd` 自检；`03-创建桌面快捷方式.cmd` 会创建“GpuPT_cpu（千问4B·纯CPU）”快捷方式（与旧版并存）。
 
 ## 注意
 
-- 本版本修改了 `boot.py`、`windows_start.py`、`rag_server.py`、`server.py`，对应哈希已同步到 `support/files.json`；`support/files.json` 不校验新增文件（`gpupt_core/`、`gpupt_bridge.py`、`tools/`）。
+- 本版本修改了 `boot.py`、`windows_start.py`、`rag_server.py`、`server.py`，新增 `note_cards.py` 与 `data/official_cards.jsonl`，对应哈希已同步到 `support/files.json`（共 1396 项）；其余新增文件（`gpupt_core/`、`gpupt_bridge.py`、`tools/`）不在清单内。
 - GpuPT 规则与部分课程计算规则改编自 UCAS-GPU-Study-Flow（MIT），见 GpuPT 仓库 `THIRD_PARTY_NOTICES.md`。
 - 评测时注意 `exam171` 的 2023 题可能与 GPU9 内置真题库重叠（RAG 可检索到讲评/答案），泛化评测请优先 `holdout50`。
 
