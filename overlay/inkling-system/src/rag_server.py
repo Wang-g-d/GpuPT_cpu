@@ -919,6 +919,15 @@ def patch_search_rag():
                 return dict(spec=spec, brief=False, gemm=None, rule=check, directive="",
                             context=check["answer"], sources=[])
         res = base_context(q, c, brief, max_refs, shared)
+        if PROC_MODE == "auto" and not res.get("rule"):
+            try:
+                _stem = parsed["stem"] if parsed else q
+                _titles = [course_notes.CARDS[i][1] for i in course_notes.matching(_stem)]
+                doc = note_cards.lookup(parsed, _stem, _titles)
+                if doc:
+                    res["context"] = (doc + "\n" + res.get("context", ""))[:5600]
+            except Exception:
+                pass
         if PROC_MODE == "auto" and not c and not res.get("gemm"):
             stem = parsed["stem"] if parsed else q
             native = res.get("rule")
@@ -942,13 +951,6 @@ def patch_search_rag():
                     res["context"] = note + "\n" + res["context"][:4800-len(note)-1]
                 else:
                     res["context"] = note + "\n" + res["context"]
-            try:
-                _titles = [course_notes.CARDS[i][1] for i in course_notes.matching(stem)]
-                doc = note_cards.lookup(parsed, stem, _titles)
-                if doc:
-                    res["context"] = (doc + "\n" + res["context"])[:5600]
-            except Exception:
-                pass
         return res
 
     def base_context(q, c, brief, max_refs, shared):
